@@ -1,0 +1,70 @@
+# Animal Pictures
+
+A small Spring Boot microservice that fetches random cat, dog and bear pictures from public APIs,
+stores them in an embedded H2 database, and serves the latest stored picture per animal.
+
+## API
+
+| Method | Endpoint | What it does |
+|---|---|---|
+| `POST` | `/api/pictures/{animal}?count=N` | Fetches N random pictures (1–10, default 1) and stores them. Returns metadata as JSON. |
+| `GET` | `/api/pictures/{animal}/latest` | Returns the last stored picture as an image. `404` if none stored yet. |
+
+`{animal}` is `cat`, `dog` or `bear`. A simple UI is served at <http://localhost:8080>.
+
+Examples:
+```bash
+curl -X POST "http://localhost:8080/api/pictures/dog?count=3"
+curl -o bear.jpg http://localhost:8080/api/pictures/bear/latest
+```
+
+## Run with Docker (nothing else needed)
+
+```bash
+docker compose up --build
+```
+Open <http://localhost:8080>. Pictures are kept in a Docker volume between restarts.
+
+## Run without Docker
+
+Requires Java 17+. Maven is not needed: the included Maven wrapper (`./mvnw`) downloads it.
+```bash
+./mvnw spring-boot:run
+# or
+./mvnw package && java -jar target/animal-pictures-1.0.0.jar
+```
+The database file is created in `./data`.
+
+## Tests
+
+```bash
+./mvnw test
+```
+The tests go through the real REST layer and an in-memory H2 database. Only the external
+animal APIs are mocked, so the tests run offline and do not break when a third-party API is down.
+
+## Design notes
+
+- **Cat API:** `placekitten.com` is down (HTTP 521), so cats come from `cataas.com`
+  (listed in public-apis). Dogs use `place.dog`, bears use `placebear.com`.
+- **Random pictures:** place.dog and placebear return the same image for the same size,
+  so a random size is requested each time.
+- **Images stored as bytes, not URLs:** the sources are random, so a URL would not show the
+  same picture again.
+- **Embedded H2:** ships with the app, so no database setup is needed in either mode.
+- **Error handling:** unknown animal or invalid count → `400`; upstream API failure → `502`
+  with a clear message.
+
+## With more time I would
+
+- Add retries with backoff and a circuit breaker around the external APIs.
+- Move to PostgreSQL (via docker compose) and store images in object storage (e.g. S3)
+  instead of the database for larger volumes.
+- Add a Helm chart for Kubernetes: a Deployment, a Service and a PersistentVolumeClaim
+  for the data, plus readiness/liveness probes via Spring Boot Actuator.
+- Add OpenAPI/Swagger documentation and an endpoint to list stored pictures.
+
+## How this was built
+
+Built with Claude (Claude Code) as a pair-programmer: I defined the design and requirements,
+reviewed the generated code, and tested the result.

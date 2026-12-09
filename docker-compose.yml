@@ -1,0 +1,10 @@
+services:
+  animal-pictures:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - animal-data:/app/data   # keeps the H2 database between container restarts
+
+volumes:
+  animal-data:
