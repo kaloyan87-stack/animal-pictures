@@ -41,4 +41,8 @@ public class AnimalPictureService {
     public Optional<AnimalPicture> findLatest(AnimalType animal) {
         return repository.findFirstByAnimalOrderByCreatedAtDescIdDesc(animal);
     }
+
+    public Optional<AnimalPicture> findById(Long id) {
+        return repository.findById(id);
+    }
 }

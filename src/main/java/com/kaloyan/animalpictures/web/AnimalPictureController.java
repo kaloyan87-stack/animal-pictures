@@ -18,9 +18,10 @@ import java.util.List;
  * REST API
  *   POST /api/pictures/{animal}?count=3   fetch 3 random pictures and store them (count 1-10, default 1)
  *   GET  /api/pictures/{animal}/latest    return the last stored picture as an image
+ *   GET  /api/images/{id}                 return one stored picture by its id (used by the UI thumbnails)
  */
 @RestController
-@RequestMapping("/api/pictures")
+@RequestMapping("/api")
 @Validated
 public class AnimalPictureController {
 
@@ -30,7 +31,7 @@ public class AnimalPictureController {
         this.service = service;
     }
 
-    @PostMapping("/{animal}")
+    @PostMapping("/pictures/{animal}")
     public ResponseEntity<List<PictureInfo>> fetchAndSave(
             @PathVariable String animal,
             @RequestParam(defaultValue = "1") @Min(1) @Max(10) int count) {
@@ -42,15 +43,27 @@ public class AnimalPictureController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
-    @GetMapping("/{animal}/latest")
+    @GetMapping("/pictures/{animal}/latest")
     public ResponseEntity<byte[]> latest(@PathVariable String animal) {
         AnimalType type = AnimalType.fromString(animal);
         return service.findLatest(type)
-                .map(p -> ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(p.getContentType()))
-                        .header("X-Picture-Id", String.valueOf(p.getId()))
-                        .body(p.getImageData()))
+                .map(AnimalPictureController::asImage)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/images/{id}")
+    public ResponseEntity<byte[]> byId(@PathVariable Long id) {
+        return service.findById(id)
+                .map(AnimalPictureController::asImage)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** Sends the stored bytes back with the right content type, so the browser shows them as a picture. */
+    private static ResponseEntity<byte[]> asImage(AnimalPicture p) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(p.getContentType()))
+                .header("X-Picture-Id", String.valueOf(p.getId()))
+                .body(p.getImageData());
     }
 
     /** What the POST returns: metadata only, not the image bytes. */

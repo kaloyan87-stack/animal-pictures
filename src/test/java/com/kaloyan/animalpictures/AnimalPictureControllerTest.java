@@ -68,6 +68,23 @@ class AnimalPictureControllerTest {
     }
 
     @Test
+    void imageByIdReturnsThatPicture() throws Exception {
+        fetcherReturns(new byte[]{7, 7, 7});
+        mvc.perform(post("/api/pictures/cat")).andExpect(status().isCreated());
+        Long id = repository.findAll().get(0).getId();
+
+        mvc.perform(get("/api/images/" + id))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(content().bytes(new byte[]{7, 7, 7}));
+    }
+
+    @Test
+    void imageByIdReturns404ForUnknownId() throws Exception {
+        mvc.perform(get("/api/images/999999")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void latestReturns404WhenNothingStored() throws Exception {
         mvc.perform(get("/api/pictures/cat/latest")).andExpect(status().isNotFound());
     }

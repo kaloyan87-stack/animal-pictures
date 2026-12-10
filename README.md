@@ -9,6 +9,7 @@ stores them in an embedded H2 database, and serves the latest stored picture per
 |---|---|---|
 | `POST` | `/api/pictures/{animal}?count=N` | Fetches N random pictures (1–10, default 1) and stores them. Returns metadata as JSON. |
 | `GET` | `/api/pictures/{animal}/latest` | Returns the last stored picture as an image. `404` if none stored yet. |
+| `GET` | `/api/images/{id}` | Returns one stored picture by its id. Used by the UI to show every fetched picture. |
 
 `{animal}` is `cat`, `dog` or `bear`. A simple UI is served at <http://localhost:8080>.
 
@@ -52,6 +53,10 @@ animal APIs are mocked, so the tests run offline and do not break when a third-p
 - **Images stored as bytes, not URLs:** the sources are random, so a URL would not show the
   same picture again.
 - **Embedded H2:** ships with the app, so no database setup is needed in either mode.
+- **Thumbnail view (beyond the brief):** when you fetch N pictures, the UI shows all N, not just the
+  latest. The POST returns the ids; the page loads each image from `/api/images/{id}`.
+- **Input check in two layers:** the page checks the 1–10 range before sending, and the API checks it
+  again, since anyone can call the API directly.
 - **Error handling:** unknown animal or invalid count → `400`; upstream API failure → `502`
   with a clear message.
 
