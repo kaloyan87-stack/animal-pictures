@@ -36,20 +36,23 @@ Requires Java 17+. Maven is not needed: the included Maven wrapper (`./mvnw`) do
 ```
 The database file is created in `./data`.
 
-## Browse the database
+## Browse the database (local run only)
 
-H2 has a built-in browser at <http://localhost:8080/h2-console> (user `sa`, no password).
-
-| Running | JDBC URL |
-|---|---|
-| Without Docker | `jdbc:h2:file:./data/animals` |
-| With Docker | `jdbc:h2:file:/app/data/animals` |
+When running without Docker, H2's built-in browser is at <http://localhost:8080/h2-console>.
+JDBC URL `jdbc:h2:file:./data/animals`, user `sa`, no password.
 
 ```sql
 SELECT ID, ANIMAL, CONTENT_TYPE, LENGTH(IMAGE_DATA) AS BYTES, CREATED_AT
 FROM ANIMAL_PICTURE ORDER BY ID DESC;
 ```
-The console is enabled here so reviewers can inspect the data. In production it should be disabled.
+
+**In Docker the console is deliberately not reachable.** H2 refuses console connections that
+come from outside its own machine, and requests into a container count as outside. I kept that
+default: the container image is the artifact meant for deployment, and a database console should
+never be exposed there. In production the console would be disabled entirely.
+
+To check that data survives in Docker: fetch some pictures, run `docker compose down` and
+`docker compose up` again, then click **Show latest**. The database lives in a Docker volume.
 
 ## Tests
 
