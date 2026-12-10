@@ -36,6 +36,21 @@ Requires Java 17+. Maven is not needed: the included Maven wrapper (`./mvnw`) do
 ```
 The database file is created in `./data`.
 
+## Browse the database
+
+H2 has a built-in browser at <http://localhost:8080/h2-console> (user `sa`, no password).
+
+| Running | JDBC URL |
+|---|---|
+| Without Docker | `jdbc:h2:file:./data/animals` |
+| With Docker | `jdbc:h2:file:/app/data/animals` |
+
+```sql
+SELECT ID, ANIMAL, CONTENT_TYPE, LENGTH(IMAGE_DATA) AS BYTES, CREATED_AT
+FROM ANIMAL_PICTURE ORDER BY ID DESC;
+```
+The console is enabled here so reviewers can inspect the data. In production it should be disabled.
+
 ## Tests
 
 ```bash
@@ -67,6 +82,7 @@ animal APIs are mocked, so the tests run offline and do not break when a third-p
   instead of the database for larger volumes.
 - Add a Helm chart for Kubernetes: a Deployment, a Service and a PersistentVolumeClaim
   for the data, plus readiness/liveness probes via Spring Boot Actuator.
+- Run the tests and build the Docker image on every push with GitHub Actions.
 - Add OpenAPI/Swagger documentation and an endpoint to list stored pictures.
 
 ## How this was built
